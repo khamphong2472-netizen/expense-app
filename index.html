@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>จดรายรับ-รายจ่าย</title>
+  <style>
+    body { font-family: sans-serif; margin: 0; background: #f4f6f8; color: #1f2937; }
+    .app { max-width: 480px; margin: 0 auto; padding: 16px; }
+    .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    .balance { font-size: 28px; font-weight: 700; margin-top: 6px; }
+    form { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, select, button { padding: 10px 12px; border-radius: 10px; border: 1px solid #d1d5db; font-size: 15px; }
+    input[type="text"] { flex: 1 1 100%; }
+    input[type="number"] { flex: 1 1 120px; }
+    select { flex: 1 1 110px; }
+    button { background: #2563eb; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eef2f7; }
+    .inc { color: #16a34a; font-weight: 700; }
+    .exp { color: #dc2626; font-weight: 700; }
+    .del { background: transparent; color: #9ca3af; padding: 4px 8px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div>ยอดคงเหลือ</div>
+      <div class="balance" id="balance">฿0</div>
+    </div>
+
+    <form class="card" id="form">
+      <input id="title" type="text" placeholder="รายการ เช่น กาแฟ, เงินเดือน" required />
+      <input id="amount" type="number" step="0.01" min="0.01" placeholder="จำนวนเงิน" required />
+      <select id="type">
+        <option value="expense">รายจ่าย</option>
+        <option value="income">รายรับ</option>
+      </select>
+      <button type="submit">บันทึก</button>
+    </form>
+
+    <div class="card">
+      <ul id="list"></ul>
+    </div>
+  </div>
+
+  <script>
+    const KEY = 'mini_expenses_v1';
+    let items = JSON.parse(localStorage.getItem(KEY) || '[]');
+
+    const form = document.getElementById('form');
+    const list = document.getElementById('list');
+    const balanceEl = document.getElementById('balance');
+
+    function saveAndRender() {
+      localStorage.setItem(KEY, JSON.stringify(items));
+      let total = 0;
+      list.innerHTML = '';
+
+      items.forEach((item, idx) => {
+        total += item.type === 'income' ? item.amount : -item.amount;
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <div>
+            <div>${item.title}</div>
+            <small style="color:#6b7280">${item.type === 'income' ? 'รายรับ' : 'รายจ่าย'}</small>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="${item.type === 'income' ? 'inc' : 'exp'}">
+              ${item.type === 'income' ? '+' : '-'}฿${item.amount.toLocaleString()}
+            </span>
+            <button class="del" onclick="removeItem(${idx})">✕</button>
+          </div>
+        `;
+        list.appendChild(li);
+      });
+
+      balanceEl.textContent = (total < 0 ? '-฿' : '฿') + Math.abs(total).toLocaleString();
+    }
+
+    window.removeItem = (idx) => {
+      items.splice(idx, 1);
+      saveAndRender();
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('title').value.trim();
+      const amount = parseFloat(document.getElementById('amount').value);
+      const type = document.getElementById('type').value;
+      if (!title || isNaN(amount)) return;
+
+      items.unshift({ title, amount, type });
+      form.reset();
+      saveAndRender();
+    });
+
+    saveAndRender();
+  </script>
+</body>
+</html>
